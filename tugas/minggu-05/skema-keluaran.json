@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GITAQueryResponseSchema",
+  "description": "Kontrak skema data keluaran terstruktur sistem GITA",
+  "type": "object",
+  "required": ["status", "answer", "query", "sources"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["success", "not_found", "insufficient_evidence", "error"],
+      "description": "Status pembuktian keabsahan rujukan hukum gerejawi"
+    },
+    "answer": {
+      "type": "string",
+      "description": "Uraian penjelasan hukum berbasis naskah resmi"
+    },
+    "query": {
+      "type": "string",
+      "description": "Pertanyaan asli yang diajukan oleh pengguna"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["full", "summary"],
+      "default": "full",
+      "description": "Mode respon: full (lengkap) atau summary (ringkas - syarat wajib K genap)"
+    },
+    "sources": {
+      "type": "array",
+      "description": "Daftar rujukan potongan pasal resmi yang mendasari jawaban",
+      "items": {
+        "type": "object",
+        "required": ["chunk_id", "document", "content"],
+        "properties": {
+          "chunk_id": { "type": "string" },
+          "document": { "type": "string" },
+          "section": { "type": ["string", "null"] },
+          "chapter": { "type": ["string", "null"] },
+          "article": { "type": ["string", "null"] },
+          "page_start": { "type": ["integer", "null"] },
+          "page_end": { "type": ["integer", "null"] },
+          "content": { "type": "string" },
+          "similarity_score": { "type": ["number", "null"] }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
