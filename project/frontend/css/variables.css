@@ -1,79 +1,82 @@
 /**
  * GITA - Gerbang Informasi Tata Gereja
  * Design System Tokens & CSS Variables
- * Direction: Dignified, Clean, Professional, Harmonious (Deep Navy, Muted Teal, Soft Blue, Warm Ivory)
+ * Direction: Anti-Slop Ecclesiastical Dark (Obsidian Black, Dusty Liturgical Purple, Crisp Off-White Ink)
  */
 
 :root {
-  /* Surface & Background Palette (Warm Ivory & Pure White) */
-  --bg-app: #F7F6F2;          /* Warm Ivory / Neutral Off-White - Latar utama yang tenang dan elegan */
-  --bg-surface: #FFFFFF;      /* Putih bersih untuk kartu, response card, dan container input */
-  --bg-subtle: #ECEAE4;       /* Soft warm neutral untuk pembatas, badge netral, dan kutipan */
-  --bg-hover: #E3E0D6;        /* State hover elemen netral */
-  --bg-active: #D7D3C7;       /* State aktif elemen netral */
+  color-scheme: dark;
+
+  /* Surface & Background Palette (Deep Obsidian & Charcoal Layers) */
+  --bg-app: #0F0E13;          /* Deep Obsidian Canvas dengan undertone ungu sangat halus */
+  --bg-surface: #16141C;      /* Permukaan kartu, sidebar, dan composer */
+  --bg-elevated: #1D1A25;     /* Permukaan kartu sitasi dan kutipan pasal di dalam card */
+  --bg-subtle: #231F2D;       /* Latar kode inline, skeleton, badge netral */
+  --bg-hover: #272233;        /* State hover elemen netral */
+  --bg-active: #302A3F;       /* State aktif elemen netral */
 
   /* Hairline Borders & Dividers */
-  --border-subtle: #E2E1DA;   /* Hairline border halus untuk kartu & divider */
-  --border-default: #CBD2D9;  /* Border standar untuk card aktif & input */
-  --border-focus: #243B53;    /* Border fokus selaras warna utama Deep Navy */
+  --border-subtle: #262231;   /* Hairline border halus antar layer gelap */
+  --border-default: #342E44;  /* Border standar untuk card aktif & input */
+  --border-focus: #9B78AC;    /* Border fokus Dusty Purple */
 
   /* Text & Typographic Hierarchy */
-  --text-primary: #243B53;    /* Deep Navy / Ink - judul dan teks identitas berwibawa */
-  --text-secondary: #293845;  /* Dark Text - kenyamanan membaca isi jawaban & dokumen */
-  --text-muted: #718096;      /* Muted Text - metadata, label pendukung, disclaimer */
-  --text-placeholder: #8A99A8;/* Slate 400 - placeholder bersih dan tidak mendominasi */
-  --text-inverse: #FFFFFF;    /* Teks kontras di atas latar gelap */
+  --text-primary: #EFEBF5;    /* Warm Off-White - judul dan teks identitas */
+  --text-secondary: #CAC4D6;  /* Soft Silver-Lavender - nyaman dibaca pada paragraf panjang */
+  --text-muted: #8E879F;      /* Muted Ash-Plum - metadata, timestamp, disclaimer */
+  --text-placeholder: #6B657C;/* Placeholder halus dan tidak mendominasi */
+  --text-inverse: #FFFFFF;    /* Teks kontras tinggi di atas tombol aksen ungu */
 
-  /* Primary Identity: Deep Navy / Ink Blue (Wibawa, Kepercayaan, Kelembagaan) */
-  --navy-primary: #243B53;
-  --navy-hover: #1B2D40;
-  --navy-active: #142231;
-  --navy-subtle: #EBF2F7;
-  --navy-border: #C7D8E6;
+  /* Primary Ecclesiastical Accent: Dusty Purple (Liturgical Plum & Mauve) */
+  --purple-primary: #7E5B8E;  /* Dusty Plum solid untuk tombol utama & badge GT */
+  --purple-hover: #916CA2;    /* Dusty Mauve untuk hover tombol */
+  --purple-active: #6B4B7A;   /* Deep Plum untuk active press */
+  --purple-ink: #C9B1D6;      /* Dusty Lavender terang untuk teks/ikon/heading beraksen ungu */
+  --purple-subtle: rgba(142, 107, 158, 0.14); /* Tint transparan halus */
+  --purple-border: rgba(164, 128, 181, 0.34); /* Border aksen dusty purple */
 
-  /* Secondary Accent: Muted Teal (Ketenangan, Modern, Rujukan Dokumen) */
-  --teal-primary: #4F8A83;
-  --teal-hover: #3E726C;
-  --teal-active: #2E5651;
-  --teal-subtle: #EDF6F5;     /* Latar badge rujukan pasal & highlight */
-  --teal-border: #C5E0DC;     /* Border rujukan pasal */
+  /* User Chat Bubble: Deep Dusty Plum-Charcoal */
+  --blue-bubble: #241D2F;
+  --blue-bubble-border: #3D314F;
+  --blue-bubble-text: #F2EEF8;
+  --blue-subtle: rgba(142, 107, 158, 0.14);
+  --blue-border: rgba(164, 128, 181, 0.34);
 
-  /* Interactive & User Chat Bubble: Soft Blue */
-  --blue-bubble: #DCEAF4;     /* Soft Blue untuk chat bubble pengguna */
-  --blue-bubble-border: #C4DCED;
-  --blue-bubble-text: #19354E;
-  --blue-subtle: #EBF3F9;
-  --blue-border: #BCD9EE;
+  /* Semantic Aliases (Preserves structural compatibility across components & tests) */
+  --navy-primary: var(--purple-ink);
+  --navy-hover: var(--purple-hover);
+  --navy-active: var(--purple-active);
+  --navy-subtle: var(--purple-subtle);
+  --navy-border: var(--purple-border);
 
-  /* Limited Accent: Soft Coral / Muted Terracotta (Aksen tambahan terukur) */
-  --coral-primary: #D98978;
-  --coral-hover: #C57361;
-  --coral-subtle: #FCF4F2;
-  --coral-border: #F4D3CC;
+  --teal-primary: var(--purple-ink);
+  --teal-hover: var(--purple-hover);
+  --teal-active: var(--purple-active);
+  --teal-subtle: var(--purple-subtle);
+  --teal-border: var(--purple-border);
 
-  /* Institutional Aliases for backward compatibility */
-  --accent-primary: var(--navy-primary);
-  --accent-hover: var(--navy-hover);
-  --accent-active: var(--navy-active);
-  --accent-subtle: var(--teal-subtle);
-  --accent-border: var(--teal-border);
+  --accent-primary: var(--purple-ink);
+  --accent-hover: var(--purple-hover);
+  --accent-active: var(--purple-active);
+  --accent-subtle: var(--purple-subtle);
+  --accent-border: var(--purple-border);
 
-  /* Status Tokens (Strictly semantic) */
-  --status-success-bg: #F0FDF4;
-  --status-success-border: #BBF7D0;
-  --status-success-text: #166534;
+  /* Status Tokens (Muted dark-mode semantic clarity) */
+  --status-success-bg: rgba(34, 92, 63, 0.22);
+  --status-success-border: rgba(74, 168, 118, 0.35);
+  --status-success-text: #86D9AC;
 
-  --status-warning-bg: #FFFBEB;
-  --status-warning-border: #FDE68A;
-  --status-warning-text: #92400E;
+  --status-warning-bg: rgba(140, 96, 28, 0.22);
+  --status-warning-border: rgba(212, 157, 68, 0.35);
+  --status-warning-text: #E8BE74;
 
-  --status-error-bg: #FEF2F2;
-  --status-error-border: #FECACA;
-  --status-error-text: #991B1B;
+  --status-error-bg: rgba(138, 38, 48, 0.24);
+  --status-error-border: rgba(214, 86, 98, 0.38);
+  --status-error-text: #F2969E;
 
-  --status-info-bg: #F0F6FA;
-  --status-info-border: #D0E2EF;
-  --status-info-text: #1E3A5F;
+  --status-info-bg: var(--purple-subtle);
+  --status-info-border: var(--purple-border);
+  --status-info-text: var(--purple-ink);
 
   /* Typography Scales */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -82,7 +85,7 @@
 
   --text-xs: 0.75rem;    /* 12px */
   --text-sm: 0.84375rem; /* 13.5px */
-  --text-base: 0.9375rem;/* 15px - optimal for editorial legibility */
+  --text-base: 0.9375rem;/* 15px - optimal legibility */
   --text-md: 1.0625rem;  /* 17px */
   --text-lg: 1.25rem;    /* 20px */
   --text-xl: 1.5rem;     /* 24px */
@@ -103,26 +106,26 @@
   --space-10: 2.5rem;  /* 40px */
   --space-12: 3rem;    /* 48px */
 
-  /* Structural Radii (Restrained, not bubbly) */
+  /* Structural Radii (Crisp, restrained, non-bubbly) */
   --radius-xs: 3px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-full: 9999px;
 
-  /* Elevation (Subtle, crisp, physical feel) */
+  /* Elevation (Quiet dark-mode depth using subtle border contrast + minimal shadow) */
   --shadow-none: none;
-  --shadow-sm: 0 1px 3px 0 rgba(36, 59, 83, 0.05), 0 1px 2px -1px rgba(36, 59, 83, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(36, 59, 83, 0.07), 0 2px 4px -2px rgba(36, 59, 83, 0.05);
-  --shadow-float: 0 12px 28px -6px rgba(36, 59, 83, 0.09), 0 4px 10px -4px rgba(36, 59, 83, 0.04);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 220ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Layout Constraints & Composer Dynamics */
+  /* Layout Constraints */
   --header-height: 64px;
   --content-max-width: 820px;
-  --composer-height: 220px; /* Nilai awal aman, disinkronkan secara dinamis oleh ResizeObserver */
+  --composer-height: 220px;
   --composer-clearance: calc(var(--composer-height, 220px) + var(--space-8));
 }
