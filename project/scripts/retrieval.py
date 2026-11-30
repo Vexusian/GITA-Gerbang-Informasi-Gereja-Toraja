@@ -13,6 +13,7 @@ Fungsi:
 import os
 import sys
 import json
+import time
 import requests
 import numpy as np
 from pathlib import Path
@@ -54,8 +55,8 @@ class VectorRetriever:
                 f"Ukuran vektor ({len(self.vectors)}) dan metadata ({len(self.metadata)}) tidak cocok!"
             )
 
-    def embed_query(self, query: str) -> np.ndarray:
-        """Meng-generate embedding untuk kueri pertanyaan."""
+    def embed_query(self, query: str, max_retries: int = 3) -> np.ndarray:
+        """Meng-generate embedding untuk kueri pertanyaan dengan auto-retry."""
         url = f"{BASE_URL}/v1/embeddings"
         headers = {
             "Authorization": f"Bearer {API_KEY}",
@@ -66,17 +67,28 @@ class VectorRetriever:
             "input": [query.strip()]
         }
 
-        response = requests.post(url, headers=headers, json=payload, timeout=60)
-        response.raise_for_status()
+        for attempt in range(1, max_retries + 1):
+            try:
+                response = requests.post(url, headers=headers, json=payload, timeout=60)
+                if response.status_code in (429, 502, 503, 504):
+                    time.sleep(attempt * 2)
+                    continue
+                response.raise_for_status()
 
-        embedding = response.json()["data"][0]["embedding"]
-        vec = np.array(embedding, dtype=np.float32).reshape(1, -1)
+                embedding = response.json()["data"][0]["embedding"]
+                vec = np.array(embedding, dtype=np.float32).reshape(1, -1)
 
-        # L2-normalize agar dot product bernilai tepat Cosine Similarity
-        norm = np.linalg.norm(vec)
-        if norm > 0:
-            vec = vec / norm
-        return vec
+                # L2-normalize agar dot product bernilai tepat Cosine Similarity
+                norm = np.linalg.norm(vec)
+                if norm > 0:
+                    vec = vec / norm
+                return vec
+            except requests.exceptions.RequestException as e:
+                if attempt == max_retries:
+                    raise e
+                time.sleep(attempt * 2)
+
+        raise RuntimeError(f"Gagal meng-generate embedding kueri setelah {max_retries} percobaan.")
 
     def search(self, query: str, top_k: int = DEFAULT_TOP_K, threshold: float = DEFAULT_THRESHOLD) -> dict:
         """
