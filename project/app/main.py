@@ -131,8 +131,8 @@ ROUTER_PROMPT = """Anda adalah modul pengarah intent (Intent Router) dan perumus
 Tugas Anda: Analisis riwayat percakapan terakhir dan input terbaru pengguna, lalu klasifikasikan ke salah satu dari 3 intent berikut:
 
 1. "chitchat": Sapaan ("hi", "halo", "pagi", "shalom"), basa-basi, ucapan terima kasih ("makasih", "oke", "sudah paham", "siap"), konfirmasi penutup atau penolakan tawaran ("tidak", "ga ada", "gak ada", "tidak ada lagi", "cukup", "udah jelas", "belum ada", "sampai jumpa") yang tidak sedang menanyakan isi regulasi.
-2. "meta_info": Pertanyaan umum mengenai identitas, kemampuan, atau daftar dokumen/ketentuan apa saja yang dimiliki/dapat dibaca sistem ("dokumen apa saja yang bisa kamu baca?", "apa saja ketentuan yang kamu ketahui?", "kamu bisa bantu apa?", "sumber datamu dari mana?").
-3. "rag_query": Pertanyaan substantif mengenai isi aturan, pasal, syarat jabatan, perkawinan, sejarah, organisasi, ajaran, ibadah, keputusan sidang sinode, studi kasus konkret, atau tindak lanjut dari jawaban regulasi sebelumnya.
+2. "meta_info": Pertanyaan umum mengenai identitas asisten GITA, kemampuan sistem, atau daftar dokumen apa saja yang dimiliki/dapat dibaca sistem ("dokumen apa saja yang bisa kamu baca?", "apa saja ketentuan yang kamu ketahui?", "kamu bisa bantu apa?", "apa itu GITA?"). Catatan: pertanyaan mengenai lembaga/istilah dalam dokumen (misalnya "Apa itu Gereja Toraja?", "Apa itu OIG?") BUKAN meta_info melainkan "rag_query".
+3. "rag_query": Pertanyaan substantif mengenai isi aturan, pengertian istilah/lembaga (misal Gereja Toraja, OIG, Sinode), pasal, syarat jabatan, perkawinan, sejarah, organisasi, ajaran, ibadah, keputusan sidang sinode, studi kasus konkret, atau tindak lanjut dari jawaban regulasi sebelumnya.
 
 Aturan keluaran WAJIB dalam format JSON murni tanpa teks tambahan:
 {
@@ -185,8 +185,16 @@ META_KEYWORDS = [
 ]
 
 
+_kb_summary_cache: Optional[str] = None
+_http_session = requests.Session()
+
+
 def get_knowledge_base_summary(retriever: Optional[VectorRetriever] = None) -> str:
-    """Menyusun ringkasan dokumen resmi dan topik untuk jawaban meta kepada pengguna."""
+    """Menyusun ringkasan dokumen resmi dan topik (di-cache di memori)."""
+    global _kb_summary_cache
+    if _kb_summary_cache is not None:
+        return _kb_summary_cache
+
     registry_path = BASE_DIR / "data" / "processed" / "documents_registry.json"
     registry = {}
     if registry_path.exists():
@@ -235,11 +243,18 @@ def get_knowledge_base_summary(retriever: Optional[VectorRetriever] = None) -> s
             f"  Contoh materi yang dibahas: {'; '.join(sample_topics)}"
         )
 
-    return "\n".join(lines)
+    _kb_summary_cache = "\n".join(lines)
+    return _kb_summary_cache
 
 
-def _call_chat_completion(messages: List[Dict[str, str]], temperature: float = 0.1, timeout: int = 40, max_retries: int = 3) -> str:
-    """Memanggil endpoint chat completions 9Router dengan auto-retry untuk status sementara."""
+def _call_chat_completion(
+    messages: List[Dict[str, str]],
+    temperature: float = 0.1,
+    timeout: int = 40,
+    max_retries: int = 3,
+    max_tokens: Optional[int] = None
+) -> str:
+    """Memanggil endpoint chat completions 9Router dengan koneksi keep-alive & auto-retry."""
     import time
 
     url = f"{BASE_URL}/v1/chat/completions"
@@ -247,16 +262,18 @@ def _call_chat_completion(messages: List[Dict[str, str]], temperature: float = 0
         "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json"
     }
-    payload = {
+    payload: Dict[str, Any] = {
         "model": CHAT_MODEL,
         "stream": False,
         "temperature": temperature,
         "messages": messages
     }
+    if max_tokens is not None:
+        payload["max_tokens"] = max_tokens
 
     for attempt in range(1, max_retries + 1):
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=timeout)
+            response = _http_session.post(url, headers=headers, json=payload, timeout=timeout)
             if response.status_code in (429, 502, 503, 504) and attempt < max_retries:
                 time.sleep(attempt * 2)
                 continue
@@ -303,8 +320,15 @@ def analyze_and_reformulate(question: str, history: Optional[List[ChatMessage]])
         logger.info(f"Intent cepat terdeteksi: meta_info ('{question}')")
         return {"intent": "meta_info", "standalone_query": question}
 
-    # 3. Klasifikasi & Reformulasi kontekstual via LLM (hanya 1 kali panggil)
+    # 2.5 Jalur cepat untuk pertanyaan regulasi langsung tanpa riwayat (hemat ~3 detik panggilan router)
     recent_history = _sanitize_history(history, max_messages=4, max_chars=450)
+    has_case_marker = bool(re.search(r"\b(jika|kalau|bila|seandainya|misal|apakah bisa|masih bisa|bolehkah|apakah boleh|bagaimana jika)\b", clean_norm))
+    has_direct_domain_marker = bool(re.search(r"\b(pasal\s+\d+|bab\s+[ivxlcdm]+|tata gereja|gereja toraja|sidang sinode|pengakuan iman|hakikat|wujud|visi|misi|badan pekerja|majelis|pendeta|penatua|diaken|perbendaharaan|baptis|perjamuan|perkawinan)\b", clean_norm))
+    if not recent_history and not has_case_marker and has_direct_domain_marker and len(clean_norm.split()) >= 3:
+        logger.info(f"Intent cepat rag_query langsung (skip reformulator): '{question}'")
+        return {"intent": "rag_query", "standalone_query": question}
+
+    # 3. Klasifikasi & Reformulasi kontekstual via LLM (hanya saat ada riwayat atau studi kasus)
     history_text = "\n".join(
         f"{'Pengguna' if m['role'] == 'user' else 'Asisten'}: {m['content']}"
         for m in recent_history
@@ -319,7 +343,7 @@ def analyze_and_reformulate(question: str, history: Optional[List[ChatMessage]])
     ]
 
     try:
-        raw_out = _call_chat_completion(messages, temperature=0.0, timeout=20, max_retries=2)
+        raw_out = _call_chat_completion(messages, temperature=0.0, timeout=20, max_retries=2, max_tokens=140)
         cleaned_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_out.strip(), flags=re.IGNORECASE | re.MULTILINE)
         parsed = json.loads(cleaned_json)
         intent = parsed.get("intent", "rag_query")
@@ -372,7 +396,7 @@ def generate_llm_answer(question: str, sources: List[Dict[str, Any]], history: O
     messages.extend(_sanitize_history(history, max_messages=6, max_chars=800))
     messages.append({"role": "user", "content": user_message})
 
-    return _call_chat_completion(messages, temperature=0.1, timeout=40, max_retries=3)
+    return _call_chat_completion(messages, temperature=0.1, timeout=40, max_retries=3, max_tokens=750)
 
 
 # ==============================================================================

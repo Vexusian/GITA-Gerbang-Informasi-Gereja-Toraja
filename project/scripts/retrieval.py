@@ -37,6 +37,7 @@ class VectorRetriever:
     def __init__(self):
         self.vectors: np.ndarray = np.empty((0, 3072), dtype=np.float32)
         self.metadata: list[dict] = []
+        self._session = requests.Session()
         self._load_knowledge_base()
 
     def _load_knowledge_base(self):
@@ -69,7 +70,7 @@ class VectorRetriever:
 
         for attempt in range(1, max_retries + 1):
             try:
-                response = requests.post(url, headers=headers, json=payload, timeout=60)
+                response = self._session.post(url, headers=headers, json=payload, timeout=60)
                 if response.status_code in (429, 502, 503, 504):
                     time.sleep(attempt * 2)
                     continue
