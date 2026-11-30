@@ -93,7 +93,7 @@
 
   <!-- Skrip Modul GITA -->
   <script src="js/config.js"></script>
-  <script src="js/mockData.js"></script>
+  <script src="js/storage.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
 
@@ -118,48 +118,13 @@
          ========================================================================== */
 
       // 1. Config Object
-      test("Config: Namespace dan endpoint konfigurasi tersedia", () => {
+      test("Config: Namespace dan endpoint backend terkonfigurasi tanpa mode simulasi", () => {
         assert(window.GITA && window.GITA.CONFIG, "GITA.CONFIG harus terdefinisi");
         assert(window.GITA.CONFIG.ENDPOINTS.QUERY === "/query", "Endpoint query harus /query");
-        assert(typeof window.GITA.CONFIG.USE_MOCK === "boolean", "USE_MOCK harus boolean");
+        assert(window.GITA.CONFIG.USE_MOCK === undefined, "USE_MOCK tidak boleh ada lagi");
       });
 
-      // 2. Mock Data - Success State
-      test("MockData: Query 'hakikat' menghasilkan status 'success' dengan referensi dokumen", () => {
-        const res = window.GITA.getMockResponse("Apa hakikat dan wujud Gereja Toraja?");
-        assert(res.status === "success", "Status harus success");
-        assert(res.answer.includes("Gereja Toraja"), "Jawaban harus memuat teks Gereja Toraja");
-        assert(Array.isArray(res.sources) && res.sources.length >= 2, "Harus menyertakan minimal 2 rujukan pasal");
-        assert(res.sources[0].chunk_id === "TGT-BT-BAB-I-PASAL-1", "Sumber pertama harus Pasal 1");
-      });
-
-      // 3. Mock Data - Presbiterial Sinodal & Visi
-      test("MockData: Query 'visi misi dan bentuk' memuat Pasal 5, 6, dan 8", () => {
-        const res = window.GITA.getMockResponse("visi dan bentuk presbiterial");
-        assert(res.status === "success", "Status harus success");
-        assert(res.sources.some(s => s.article === "8"), "Harus menyertakan Pasal 8 mengenai bentuk presbiterial");
-      });
-
-      // 4. Mock Data - Not Found State
-      test("MockData: Pertanyaan di luar cakupan menghasilkan status 'not_found'", () => {
-        const res = window.GITA.getMockResponse("Bagaimana cara membuat sim c?");
-        assert(res.status === "not_found", "Harus menghasilkan status not_found");
-        assert(res.sources.length === 0, "Rujukan sumber harus kosong jika not found");
-      });
-
-      // 5. Mock Data - Insufficient Evidence
-      test("MockData: Pertanyaan anggaran menghasilkan 'insufficient_evidence'", () => {
-        const res = window.GITA.getMockResponse("Berapa anggaran biaya tahun depan?");
-        assert(res.status === "insufficient_evidence", "Harus menghasilkan status insufficient_evidence");
-      });
-
-      // 6. Mock Data - Error Handling
-      test("MockData: Query pemicu error menghasilkan status 'error'", () => {
-        const res = window.GITA.getMockResponse("simulasi error teknis");
-        assert(res.status === "error", "Harus menghasilkan status error");
-      });
-
-      // 7. UI Escape HTML (XSS Protection)
+      // 2. UI Escape HTML (XSS Protection)
       test("UI: escapeHTML menetralkan tag skrip berbahaya", () => {
         const raw = '<script>alert("xss")<\/script>&"\'';
         const escaped = window.GITA.UI.escapeHTML(raw);
@@ -167,24 +132,45 @@
         assert(escaped.includes("&lt;script&gt;"), "Kurung sudut harus di-escape");
       });
 
-      // 8. UI Format Markdown
-      test("UI: formatDocumentMarkdown mengubah **bold** dan list menjadi HTML semantik", () => {
-        const md = "**Teks Tebal**\n1. Poin Pertama\n2. Poin Kedua";
+      // 3. UI Format Markdown
+      test("UI: formatDocumentMarkdown mengubah heading, **bold**, `code`, dan list menjadi HTML", () => {
+        const md = "### Judul Bagian\n**Teks Tebal** dengan `Pasal 1`\n1. Poin Pertama\n2. Poin Kedua";
         const html = window.GITA.UI.formatDocumentMarkdown(md);
+        assert(html.includes("<h3>Judul Bagian</h3>"), "Heading ### harus menjadi <h3>");
         assert(html.includes("<strong>Teks Tebal</strong>"), "Bold harus diformat menjadi <strong>");
+        assert(html.includes("<code>Pasal 1</code>"), "Inline code harus menjadi <code>");
         assert(html.includes("<ol><li>Poin Pertama</li>"), "List bernomor harus dibungkus <ol><li>");
       });
 
-      // 9. API Service Validation
-      test("API: askQuestion mengembalikan Promise yang tervalidasi skemanya", async () => {
-        const res = await window.GITA.askQuestion("Apa visi Gereja Toraja?");
-        assert(res && typeof res === "object", "Respon harus objek");
-        assert(["success", "not_found", "insufficient_evidence", "error"].includes(res.status), "Status harus valid");
-        assert(typeof res.answer === "string", "Answer harus string");
-        assert(Array.isArray(res.sources), "Sources harus array");
+      // 4. API Service Validation & History Forwarding (stubbing fetch)
+      test("API: askQuestion mengirimkan question & history dan memvalidasi skema respon", async () => {
+        const originalFetch = window.fetch;
+        let capturedBody = null;
+        window.fetch = async (url, opts) => {
+          capturedBody = JSON.parse(opts.body);
+          return {
+            ok: true,
+            json: async () => ({
+              status: "success",
+              intent: "rag_query",
+              answer: "Jawaban uji tervalidasi.",
+              sources: [{ chunk_id: "TGT-BT-BAB-I-PASAL-1", section: "Batang Tubuh", content: "Pasal 1..." }]
+            })
+          };
+        };
+        try {
+          const history = [{ role: "user", content: "Pertanyaan 1" }];
+          const res = await window.GITA.askQuestion("Pertanyaan lanjutan?", history);
+          assert(capturedBody.question === "Pertanyaan lanjutan?", "Payload harus mengirim question");
+          assert(Array.isArray(capturedBody.history) && capturedBody.history.length === 1, "Payload harus mengirim history");
+          assert(res.status === "success" && res.intent === "rag_query", "Respon tervalidasi");
+          assert(Array.isArray(res.sources) && res.sources.length === 1, "Sources harus array");
+        } finally {
+          window.fetch = originalFetch;
+        }
       });
 
-      // 10. API Service Empty Input Rejection
+      // 5. API Service Empty Input Rejection
       test("API: askQuestion menolak pertanyaan kosong dengan melempar Error", async () => {
         let threw = false;
         try {
@@ -195,30 +181,42 @@
         assert(threw, "askQuestion harus melempar Error jika input hanya spasi");
       });
 
-      // 11. UI Bubble Message Cleanliness (No redundant "Pertanyaan Pengurus")
+      // 6. UI Bubble Message Cleanliness
       test("UI: appendUserMessage merender bubble pengguna tanpa label 'Pertanyaan Pengurus'", () => {
         const dummyContainer = document.createElement("div");
-        window.GITA.UI.appendUserMessage(dummyContainer, "Pertanyaan uji coba?");
+        window.GITA.UI.appendUserMessage(dummyContainer, "Pertanyaan uji coba?", { shouldScroll: false });
         assert(dummyContainer.querySelector(".user-query-bubble"), "Harus memiliki .user-query-bubble");
         assert(dummyContainer.querySelector(".user-query-text"), "Harus memiliki .user-query-text");
         assert(!dummyContainer.textContent.includes("Pertanyaan Pengurus"), "Tidak boleh memuat teks 'Pertanyaan Pengurus'");
       });
 
-      // 12. UI Assistant Response Structure & Status
+      // 7. UI Assistant Response Structure & Status
       test("UI: appendAssistantResponse merender kartu jawaban dengan status dan sitasi", () => {
         const dummyContainer = document.createElement("div");
-        const mockData = {
+        const sampleData = {
           status: "success",
+          intent: "rag_query",
           answer: "Ini adalah jawaban uji coba.",
-          sources: [{ chunk_id: "TGT-1", title: "Pasal 1", document_title: "Tata Gereja Toraja", page_number: 10, text_preview: "Isi pasal..." }]
+          sources: [{ chunk_id: "TGT-1", article: "1", section: "Batang Tubuh", page_start: 10, content: "Isi pasal..." }]
         };
-        window.GITA.UI.appendAssistantResponse(dummyContainer, mockData);
+        window.GITA.UI.appendAssistantResponse(dummyContainer, sampleData, { shouldScroll: false });
         assert(dummyContainer.querySelector(".assistant-response-card"), "Harus memiliki .assistant-response-card");
         assert(dummyContainer.querySelector(".status-pill.success"), "Harus memiliki status pill success");
         assert(dummyContainer.querySelector(".citation-card"), "Harus memiliki citation card");
       });
 
-      // 13. UI Legal Excerpt Formatting (Pasal & Ayat Alignment)
+      // 8. UI Conversational & Meta Intent Badges
+      test("UI: appendAssistantResponse merender pill 'Percakapan' dan 'Informasi Dokumen'", () => {
+        const dummyContainer = document.createElement("div");
+        window.GITA.UI.appendAssistantResponse(dummyContainer, { status: "success", intent: "chitchat", answer: "Halo!", sources: [] }, { shouldScroll: false });
+        window.GITA.UI.appendAssistantResponse(dummyContainer, { status: "success", intent: "meta_info", answer: "2 dokumen.", sources: [] }, { shouldScroll: false });
+        const pills = dummyContainer.querySelectorAll(".status-pill.info");
+        assert(pills.length === 2, "Harus merender 2 pill info untuk chitchat dan meta_info");
+        assert(pills[0].textContent.includes("Percakapan"), "Pill pertama harus berlabel Percakapan");
+        assert(pills[1].textContent.includes("Informasi Dokumen"), "Pill kedua harus berlabel Informasi Dokumen");
+      });
+
+      // 9. UI Legal Excerpt Formatting (Pasal & Ayat Alignment)
       test("UI: formatLegalExcerpt merender nomor ayat sejajar pada baris yang sama", () => {
         const raw = "Pasal 2\nHakikat dan Wujud\n1.\nGereja Toraja adalah persekutuan.\n2.\nGereja Toraja adalah gereja.";
         const rendered = window.GITA.UI.formatLegalExcerpt(raw);
@@ -226,6 +224,26 @@
         assert(rendered.includes("citation-excerpt-item"), "Harus merender item ayat");
         assert(rendered.includes('<span class="citation-item-num">1.</span>'), "Harus memiliki span nomor ayat 1.");
         assert(rendered.includes('<span class="citation-item-text">Gereja Toraja adalah persekutuan.</span>'), "Teks ayat harus berdampingan");
+      });
+
+      // 10. Storage Module - Session Persistence & History Extraction
+      test("Storage: Membuat sesi, menyimpan pesan, dan mengekstrak history percakapan", () => {
+        window.GITA.Storage.clearAllSessions();
+        const sess = window.GITA.Storage.createSession();
+        assert(sess && sess.id, "Session harus memiliki ID");
+
+        window.GITA.Storage.addMessage(sess.id, { role: "user", content: "Apa hakikat Gereja Toraja?" });
+        window.GITA.Storage.addMessage(sess.id, { role: "assistant", content: "Gereja Toraja adalah persekutuan...", status: "success", intent: "rag_query", sources: [] });
+
+        const loaded = window.GITA.Storage.getSessionById(sess.id);
+        assert(loaded && loaded.messages.length === 2, "Sesi harus memuat 2 pesan");
+        assert(loaded.title === "Apa hakikat Gereja Toraja?", "Judul otomatis harus diambil dari pesan user pertama");
+
+        const history = window.GITA.Storage.getConversationHistory(sess.id);
+        assert(history.length === 2 && history[0].role === "user" && history[1].role === "assistant", "History harus terformat role/content");
+
+        window.GITA.Storage.deleteSession(sess.id);
+        assert(!window.GITA.Storage.getSessionById(sess.id), "Sesi yang dihapus tidak boleh ada lagi");
       });
 
       /* ==========================================================================

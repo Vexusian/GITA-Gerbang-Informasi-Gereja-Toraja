@@ -7,47 +7,78 @@
   <title>GITA — Gerbang Informasi Tata Gereja Toraja</title>
   
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=1.3">
-  <link rel="stylesheet" href="css/base.css?v=1.3">
-  <link rel="stylesheet" href="css/layout.css?v=1.3">
-  <link rel="stylesheet" href="css/components.css?v=1.3">
+  <link rel="stylesheet" href="css/variables.css?v=2.1">
+  <link rel="stylesheet" href="css/base.css?v=2.1">
+  <link rel="stylesheet" href="css/layout.css?v=2.1">
+  <link rel="stylesheet" href="css/components.css?v=2.1">
 </head>
 <body>
-  <div class="app-wrapper">
-    <!-- Header Aplikasi -->
-    <header class="app-header">
-      <div class="brand-section">
-        <div class="brand-badge" title="Gereja Toraja">GT</div>
-        <div class="brand-info">
-          <span class="brand-title">GITA</span>
-          <span class="brand-subtitle">Gerbang Informasi Tata Gereja</span>
+  <div class="app-shell" id="app-shell">
+    <!-- Backdrop untuk Sidebar Mobile -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Riwayat Percakapan -->
+    <aside class="chat-sidebar" id="chat-sidebar" aria-label="Riwayat Percakapan">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="sidebar-title">Riwayat Chat</span>
+          <button type="button" class="btn-sidebar-icon" id="btn-sidebar-close" title="Tutup panel riwayat" aria-label="Tutup panel riwayat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-      </div>
-
-      <div class="header-actions">
-        <div class="doc-scope-badge" title="Dokumen rujukan yang diindeks sistem">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-          <span class="scope-text">Rujukan: <strong>Tata Gereja Toraja</strong></span>
-        </div>
-
-        <button type="button" class="btn-secondary-action mode-toggle" id="mode-toggle" title="Klik untuk beralih mode simulasi / live API">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-          </svg>
-          <span id="mode-label">Mode: Simulasi TGT</span>
-        </button>
-
-        <button type="button" class="btn-secondary-action" id="btn-new-chat" title="Bersihkan riwayat percakapan">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn-sidebar-new" id="btn-sidebar-new">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5v14M5 12h14"></path>
           </svg>
-          <span>Baru</span>
+          <span>Percakapan Baru</span>
         </button>
       </div>
-    </header>
+
+      <div class="sidebar-history-list" id="sidebar-history-list" role="list">
+        <!-- Daftar sesi percakapan dirender dinamis dari localStorage -->
+      </div>
+
+      <div class="sidebar-footer" id="sidebar-footer">
+        <button type="button" class="btn-clear-history" id="btn-clear-history" title="Hapus seluruh riwayat percakapan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Hapus Semua Riwayat</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-wrapper">
+      <!-- Header Aplikasi -->
+      <header class="app-header">
+        <div class="brand-section">
+          <button type="button" class="btn-sidebar-toggle" id="btn-sidebar-toggle" title="Buka / Tutup Riwayat Chat" aria-label="Buka atau tutup panel riwayat chat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div class="brand-badge" title="Gereja Toraja">GT</div>
+          <div class="brand-info">
+            <span class="brand-title">GITA</span>
+            <span class="brand-subtitle">Gerbang Informasi Tata Gereja</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="doc-scope-badge" title="Dokumen rujukan yang diindeks sistem">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span class="scope-text">Rujukan: <strong>TGT &amp; Sidang Sinode</strong></span>
+          </div>
+        </div>
+      </header>
 
     <!-- Area Konten Utama -->
     <main class="app-main" id="main-content">
@@ -126,14 +157,15 @@
           GITA menyajikan jawaban berdasarkan dokumen resmi Tata Gereja Toraja. Selalu periksa kembali pasal acuan untuk kepastian hukum.
         </div>
       </div>
-    </footer>
+      </footer>
+    </div>
   </div>
 
   <!-- JavaScript Application Layer (Universal Vanilla JS) -->
-  <script src="js/config.js?v=1.3"></script>
-  <script src="js/mockData.js?v=1.3"></script>
-  <script src="js/api.js?v=1.3"></script>
-  <script src="js/ui.js?v=1.3"></script>
-  <script src="js/app.js?v=1.3"></script>
+  <script src="js/config.js?v=2.1"></script>
+  <script src="js/storage.js?v=2.1"></script>
+  <script src="js/api.js?v=2.1"></script>
+  <script src="js/ui.js?v=2.1"></script>
+  <script src="js/app.js?v=2.1"></script>
 </body>
 </html>

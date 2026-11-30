@@ -1,6 +1,6 @@
 /**
  * GITA - API Service Client
- * Menangani komunikasi dengan FastAPI Backend atau Mock Provider
+ * Menangani komunikasi dengan FastAPI Backend
  * Universal Vanilla JS Module
  */
 
@@ -9,25 +9,21 @@
 
   window.GITA = window.GITA || {};
 
-  async function askQuestion(query) {
+  async function askQuestion(query, history = []) {
     if (!query || typeof query !== "string" || !query.trim()) {
       throw new Error("Pertanyaan tidak boleh kosong.");
     }
 
     const config = window.GITA.CONFIG || {};
+    const safeHistory = Array.isArray(history)
+      ? history
+          .filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim())
+          .map((item) => ({ role: item.role, content: item.content.trim() }))
+      : [];
 
-    // JIKA MODE MOCK DIAKTIFKAN
-    if (config.USE_MOCK) {
-      // Memberikan jeda waktu retrieval FAISS & LLM (600ms) untuk sensasi UI alami
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      const getMock = window.GITA.getMockResponse;
-      const mockRes = getMock ? getMock(query) : { status: "not_found", answer: "Mock provider belum siap.", sources: [] };
-      return validateResponseSchema(mockRes);
-    }
-
-    // JIKA TERHUBUNG KE BACKEND FASTAPI
+    // Hubungi Backend FastAPI
     const controller = new AbortController();
-    const timeoutMs = config.TIMEOUT_MS || 20000;
+    const timeoutMs = config.TIMEOUT_MS || 45000;
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
@@ -38,7 +34,10 @@
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify({ question: query.trim() }),
+        body: JSON.stringify({
+          question: query.trim(),
+          history: safeHistory
+        }),
         signal: controller.signal
       });
 
@@ -69,11 +68,13 @@
 
     const validStatuses = ["success", "not_found", "insufficient_evidence", "error"];
     const status = validStatuses.includes(data.status) ? data.status : "error";
+    const intent = typeof data.intent === "string" ? data.intent : "rag_query";
     const answer = typeof data.answer === "string" ? data.answer : "Tidak ada jawaban yang dihasilkan.";
     const sources = Array.isArray(data.sources) ? data.sources : [];
 
     return {
       status,
+      intent,
       answer,
       sources
     };

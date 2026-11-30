@@ -1,7 +1,7 @@
 /**
- * GITA - UI Renderer & DOM Controller
- * Universal Vanilla JS Module
- */
+* GITA - UI Renderer & DOM Controller
+* Universal Vanilla JS Module
+*/
 
 (function (window) {
   'use strict';
@@ -18,29 +18,57 @@
       .replace(/'/g, "&#039;");
   }
 
+  function formatInlineMarkdown(escapedLine) {
+    return escapedLine
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>");
+  }
+
   function formatDocumentMarkdown(text) {
     if (!text) return "";
 
     const escaped = escapeHTML(text);
-
-    // Bold **text**
-    let formatted = escaped.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-
-    // Italic *text*
-    formatted = formatted.replace(/\*(.*?)\*/g, "<em>$1</em>");
-
-    // Pisahkan baris
-    const lines = formatted.split("\n");
+    const lines = escaped.replace(/\r\n/g, "\n").split("\n");
     const output = [];
     let inUl = false;
     let inOl = false;
+
+    const closeLists = () => {
+      if (inUl) { output.push("</ul>"); inUl = false; }
+      if (inOl) { output.push("</ol>"); inOl = false; }
+    };
 
     for (let line of lines) {
       line = line.trim();
 
       if (!line) {
-        if (inUl) { output.push("</ul>"); inUl = false; }
-        if (inOl) { output.push("</ol>"); inOl = false; }
+        closeLists();
+        continue;
+      }
+
+      // Horizontal rule: --- or ***
+      if (/^[-*_]{3,}$/.test(line)) {
+        closeLists();
+        output.push('<hr class="md-divider">');
+        continue;
+      }
+
+      // Blockquote: "> text" (di-escape menjadi "&gt; ")
+      const bqMatch = line.match(/^&gt;\s+(.*)/);
+      if (bqMatch) {
+        closeLists();
+        output.push(`<blockquote>${formatInlineMarkdown(bqMatch[1])}</blockquote>`);
+        continue;
+      }
+
+      // Headings: #, ##, ###, ####
+      const headingMatch = line.match(/^(#{1,4})\s+(.*)/);
+      if (headingMatch) {
+        closeLists();
+        const level = headingMatch[1].length;
+        const tag = level <= 3 ? "h3" : "h4";
+        output.push(`<${tag}>${formatInlineMarkdown(headingMatch[2])}</${tag}>`);
         continue;
       }
 
@@ -48,8 +76,12 @@
       const olMatch = line.match(/^(\d+)\.\s+(.*)/);
       if (olMatch) {
         if (inUl) { output.push("</ul>"); inUl = false; }
-        if (!inOl) { output.push("<ol>"); inOl = true; }
-        output.push(`<li>${olMatch[2]}</li>`);
+        if (!inOl) {
+          const startNum = parseInt(olMatch[1], 10);
+          output.push(startNum > 1 ? `<ol start="${startNum}">` : "<ol>");
+          inOl = true;
+        }
+        output.push(`<li>${formatInlineMarkdown(olMatch[2])}</li>`);
         continue;
       }
 
@@ -58,20 +90,16 @@
       if (ulMatch) {
         if (inOl) { output.push("</ol>"); inOl = false; }
         if (!inUl) { output.push("<ul>"); inUl = true; }
-        output.push(`<li>${ulMatch[1]}</li>`);
+        output.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
         continue;
       }
 
-      // Regular line
-      if (inUl) { output.push("</ul>"); inUl = false; }
-      if (inOl) { output.push("</ol>"); inOl = false; }
-
-      output.push(`<p>${line}</p>`);
+      // Regular paragraph line
+      closeLists();
+      output.push(`<p>${formatInlineMarkdown(line)}</p>`);
     }
 
-    if (inUl) output.push("</ul>");
-    if (inOl) output.push("</ol>");
-
+    closeLists();
     return output.join("");
   }
 
@@ -166,9 +194,11 @@
       .join("");
   }
 
+  let excerptCounter = 0;
+
   const STATUS_CONFIG = {
     success: {
-      label: "Terverifikasi Dokumen TGT",
+      label: "Terverifikasi Dokumen Resmi",
       class: "success",
       icon: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
     },
@@ -186,10 +216,20 @@
       label: "Kendala Pemrosesan",
       class: "error",
       icon: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+    },
+    chitchat: {
+      label: "Percakapan",
+      class: "info",
+      icon: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+    },
+    meta_info: {
+      label: "Informasi Dokumen",
+      class: "info",
+      icon: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
     }
   };
 
-  function appendUserMessage(container, text) {
+  function appendUserMessage(container, text, options = {}) {
     const turnEl = document.createElement("div");
     turnEl.className = "chat-turn";
 
@@ -204,7 +244,9 @@
 
     turnEl.appendChild(userContainer);
     container.appendChild(turnEl);
-    scrollToBottom();
+    if (options.shouldScroll !== false) {
+      scrollToBottom();
+    }
   }
 
   function showLoadingIndicator(container) {
@@ -236,13 +278,16 @@
     }
   }
 
-  function appendAssistantResponse(container, data) {
+  function appendAssistantResponse(container, data, options = {}) {
     removeLoadingIndicator();
 
     const turnEl = document.createElement("div");
     turnEl.className = "chat-turn";
 
-    const statusInfo = STATUS_CONFIG[data.status] || STATUS_CONFIG.info;
+    let statusInfo = STATUS_CONFIG[data.status] || STATUS_CONFIG.error;
+    if (data.status === "success" && (data.intent === "chitchat" || data.intent === "meta_info")) {
+      statusInfo = STATUS_CONFIG[data.intent];
+    }
     const formattedAnswer = formatDocumentMarkdown(data.answer);
 
     const cardEl = document.createElement("div");
@@ -295,7 +340,7 @@
         const articleName = source.article ? `Pasal ${escapeHTML(source.article)}` : "";
         const pageInfo = source.page_start ? `Halaman ${source.page_start}${source.page_end && source.page_end !== source.page_start ? '–' + source.page_end : ''}` : "";
         const excerpt = formatLegalExcerpt(source.content || "Teks pasal rujukan tercatat dalam dokumen.");
-        const excerptId = `citation-excerpt-${Date.now()}-${index}`;
+        const excerptId = `citation-excerpt-${++excerptCounter}-${index}`;
 
         html += `
           <div class="citation-card">
@@ -336,17 +381,19 @@
           const isExpanded = excerptEl.classList.toggle("expanded");
           btn.querySelector("span").textContent = isExpanded ? "Tutup Kutipan" : "Kutipan Pasal";
           btn.querySelector("svg").style.transform = isExpanded ? "rotate(180deg)" : "rotate(0deg)";
-          if (isExpanded) {
-            scrollToBottom(true);
+          if (isExpanded && typeof excerptEl.scrollIntoView === "function") {
+            excerptEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }
         }
       });
     });
 
-    scrollToBottom();
+    if (options.shouldScroll !== false) {
+      scrollToBottom();
+    }
   }
 
-  function appendErrorMessage(container, errorMessage, onRetry) {
+  function appendErrorMessage(container, errorMessage, onRetry, options = {}) {
     removeLoadingIndicator();
 
     const turnEl = document.createElement("div");
@@ -386,12 +433,75 @@
       retryBtn.addEventListener("click", onRetry);
     }
 
-    scrollToBottom();
+    if (options.shouldScroll !== false) {
+      scrollToBottom();
+    }
+  }
+
+  function formatRelativeTime(timestamp) {
+    if (!timestamp) return "";
+    const diffMs = Date.now() - timestamp;
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "Baru saja";
+    if (diffMin < 60) return `${diffMin} mnt lalu`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} jam lalu`;
+    const date = new Date(timestamp);
+    return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  }
+
+  function renderSidebarHistory(listContainer, sessions, activeSessionId, onSelect, onDelete) {
+    if (!listContainer) return;
+    listContainer.innerHTML = "";
+
+    if (!Array.isArray(sessions) || sessions.length === 0) {
+      listContainer.innerHTML = `<div class="sidebar-empty-hint">Belum ada riwayat percakapan tersimpan. Ajukan pertanyaan untuk memulai sesi baru.</div>`;
+      return;
+    }
+
+    sessions.forEach((session) => {
+      const itemEl = document.createElement("div");
+      itemEl.className = "history-item" + (session.id === activeSessionId ? " active" : "");
+      itemEl.setAttribute("role", "listitem");
+      itemEl.setAttribute("data-session-id", session.id);
+
+      const msgCount = Array.isArray(session.messages) ? Math.ceil(session.messages.length / 2) : 0;
+      const metaText = `${formatRelativeTime(session.updatedAt)} • ${msgCount} tanya`;
+
+      itemEl.innerHTML = `
+        <div class="history-item-main">
+          <div class="history-item-title" title="${escapeHTML(session.title)}">${escapeHTML(session.title)}</div>
+          <div class="history-item-meta">${escapeHTML(metaText)}</div>
+        </div>
+        <button type="button" class="btn-history-delete" title="Hapus percakapan ini" aria-label="Hapus percakapan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      `;
+
+      itemEl.addEventListener("click", (e) => {
+        if (e.target.closest(".btn-history-delete")) return;
+        if (typeof onSelect === "function") onSelect(session.id);
+      });
+
+      const delBtn = itemEl.querySelector(".btn-history-delete");
+      if (delBtn) {
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (typeof onDelete === "function") onDelete(session.id);
+        });
+      }
+
+      listContainer.appendChild(itemEl);
+    });
   }
 
   function scrollToBottom(smooth = true) {
     requestAnimationFrame(() => {
-      const scrollingElement = document.scrollingElement || document.documentElement;
+      const mainContainer = document.getElementById("main-content");
+      const scrollingElement = mainContainer || document.scrollingElement || document.documentElement;
       scrollingElement.scrollTo({
         top: scrollingElement.scrollHeight,
         behavior: smooth ? "smooth" : "auto"
@@ -408,6 +518,7 @@
     removeLoadingIndicator,
     appendAssistantResponse,
     appendErrorMessage,
+    renderSidebarHistory,
     scrollToBottom
   };
 })(typeof window !== 'undefined' ? window : this);
