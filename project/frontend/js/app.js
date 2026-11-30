@@ -34,6 +34,7 @@
     let isProcessing = false;
     let lastQuery = "";
     let activeSessionId = null;
+    let wakeAmbientMotion = null;
 
     // 1. Sinkronisasi Dinamis Tinggi Composer ke CSS Variable (--composer-height)
     const inputDock = document.querySelector(".input-dock");
@@ -237,6 +238,8 @@
       lastQuery = query;
       isProcessing = true;
       if (btnSend) btnSend.disabled = true;
+      if (appShell) appShell.classList.add("ai-thinking");
+      if (typeof wakeAmbientMotion === "function") wakeAmbientMotion();
 
       if (emptyState && emptyState.style.display !== "none") {
         emptyState.style.display = "none";
@@ -300,6 +303,7 @@
         }
       } finally {
         isProcessing = false;
+        if (appShell) appShell.classList.remove("ai-thinking");
         if (btnSend && queryInput) {
           btnSend.disabled = !queryInput.value.trim();
         }
@@ -329,6 +333,108 @@
         refreshSidebar();
       }
     }
+
+    // 9. Animasi Interaktif Background (Parallax Kursor & Scroll Room Chat)
+    (function initAmbientMotion() {
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) return;
+
+      const motifEl = document.getElementById("bg-ambient-motif");
+      const mainEl = document.getElementById("main-content");
+      const wrapperEl = document.getElementById("app-wrapper");
+      const glowEl = document.getElementById("bg-cursor-glow");
+      if (!motifEl && !glowEl) return;
+
+      let targetX = 0;
+      let targetY = 0;
+      let curX = 0;
+      let curY = 0;
+
+      let targetScroll = 0;
+      let curScroll = 0;
+
+      let targetGlowX = wrapperEl ? wrapperEl.clientWidth * 0.5 : 400;
+      let targetGlowY = wrapperEl ? wrapperEl.clientHeight * 0.4 : 300;
+      let curGlowX = targetGlowX;
+      let curGlowY = targetGlowY;
+
+      let thinkingRot = 0;
+      let thinkingSpeed = 0;
+      let rafId = null;
+
+      function updateFrame() {
+        const ease = 0.08;
+        curX += (targetX - curX) * ease;
+        curY += (targetY - curY) * ease;
+        curScroll += (targetScroll - curScroll) * ease;
+        curGlowX += (targetGlowX - curGlowX) * 0.1;
+        curGlowY += (targetGlowY - curGlowY) * 0.1;
+
+        const isThinking = appShell && appShell.classList.contains("ai-thinking");
+        const targetSpeed = isThinking ? 0.42 : 0;
+        thinkingSpeed += (targetSpeed - thinkingSpeed) * 0.08;
+        thinkingRot = (thinkingRot + thinkingSpeed) % 36000;
+
+        if (motifEl) {
+          const rotDeg = (curScroll * 0.06) + (curX * 0.25) + thinkingRot;
+          const archOffsetY = Math.max(-28, Math.min(28, -curScroll * 0.035)) + (curY * -0.35);
+          motifEl.style.setProperty("--motif-x", `${curX.toFixed(2)}px`);
+          motifEl.style.setProperty("--motif-y", `${curY.toFixed(2)}px`);
+          motifEl.style.setProperty("--ring-rot", `${rotDeg.toFixed(2)}deg`);
+          motifEl.style.setProperty("--arch-y", `${archOffsetY.toFixed(2)}px`);
+        }
+
+        if (glowEl) {
+          glowEl.style.setProperty("--glow-x", `${curGlowX.toFixed(1)}px`);
+          glowEl.style.setProperty("--glow-y", `${curGlowY.toFixed(1)}px`);
+        }
+
+        const settled =
+          !isThinking &&
+          thinkingSpeed < 0.01 &&
+          Math.abs(targetX - curX) < 0.05 &&
+          Math.abs(targetY - curY) < 0.05 &&
+          Math.abs(targetScroll - curScroll) < 0.1 &&
+          Math.abs(targetGlowX - curGlowX) < 0.5 &&
+          Math.abs(targetGlowY - curGlowY) < 0.5;
+
+        if (!settled) {
+          rafId = window.requestAnimationFrame(updateFrame);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function scheduleFrame() {
+        if (!rafId) {
+          rafId = window.requestAnimationFrame(updateFrame);
+        }
+      }
+
+      wakeAmbientMotion = scheduleFrame;
+
+      document.addEventListener("mousemove", (e) => {
+        const vw = window.innerWidth || 1;
+        const vh = window.innerHeight || 1;
+        // Parallax halus ±18px X dan ±14px Y
+        targetX = ((e.clientX / vw) - 0.5) * 36;
+        targetY = ((e.clientY / vh) - 0.5) * 28;
+
+        if (wrapperEl) {
+          const rect = wrapperEl.getBoundingClientRect();
+          targetGlowX = e.clientX - rect.left;
+          targetGlowY = e.clientY - rect.top;
+        }
+        scheduleFrame();
+      }, { passive: true });
+
+      if (mainEl) {
+        mainEl.addEventListener("scroll", () => {
+          targetScroll = mainEl.scrollTop;
+          scheduleFrame();
+        }, { passive: true });
+      }
+    })();
 
     if (queryInput) {
       queryInput.focus();

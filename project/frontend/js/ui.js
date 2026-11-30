@@ -103,7 +103,25 @@
     return output.join("");
   }
 
-  function formatLegalExcerpt(rawContent) {
+  function formatDocumentTitle(docName) {
+    if (!docName) return "Dokumen Resmi Gereja Toraja";
+    const lower = String(docName).toLowerCase().trim();
+    if (lower === "tgt" || lower === "tgt.pdf") return "Tata Gereja Toraja";
+    if (lower.includes("sidang sinode am xxvi")) return "Keputusan Sidang Sinode Am XXVI";
+    return String(docName);
+  }
+
+  function classifyExcerptMarker(marker) {
+    if (/^(\d+\.|\(\d+\)|Ayat\s+\d+\.?)$/i.test(marker)) {
+      return "level-ayat";
+    }
+    if (/^\d+\)$/.test(marker)) {
+      return "level-sub2";
+    }
+    return "level-sub";
+  }
+
+  function formatLegalExcerpt(rawContent, sourceMeta = null) {
     if (!rawContent || typeof rawContent !== "string") {
       return "<p class='citation-excerpt-p'>Teks rujukan tercatat dalam dokumen.</p>";
     }
@@ -113,20 +131,19 @@
     const lines = rawLines.map((l) => l.trim()).filter(Boolean);
 
     // 2. Gabungkan nomor ayat/item yang terputus di baris sendiri dengan baris teks berikutnya
-    // Contoh: '1.' di baris 1 dan 'Gereja Toraja...' di baris 2 -> '1. Gereja Toraja...'
     const merged = [];
     for (let i = 0; i < lines.length; i++) {
       const current = lines[i];
-      const isIsolatedNumber = /^(\d+\.|\(\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+\.?)$/i.test(current);
+      const isIsolatedNumber = /^(\d+\.|\(\d+\)|\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+\.?)$/i.test(current);
       if (isIsolatedNumber && i + 1 < lines.length) {
         merged.push(current + " " + lines[i + 1]);
-        i++; // lewati baris berikutnya karena sudah digabung
+        i++;
       } else {
         merged.push(current);
       }
     }
 
-    // 3. Kelompokkan menjadi blok terstruktur (Judul Pasal, Ayat per nomor, atau Paragraf)
+    // 3. Kelompokkan menjadi blok terstruktur (Judul Pasal, Ayat per nomor, Sub-butir, atau Paragraf)
     const blocks = [];
     let currentBlock = "";
 
@@ -134,17 +151,16 @@
       const line = merged[i];
 
       const isArticleHeader = /^(Pasal\s+\d+|BAB\s+[IVXLCDM]+|PEMBUKAAN|MEMORI\s+PENJELASAN|LAMPIRAN)/i.test(line);
-      const isAyatOrItem = /^(\d+\.|\(\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+)/i.test(line);
+      const isAyatOrItem = /^(\d+\.|\(\d+\)|\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+)/i.test(line);
 
       if (isArticleHeader) {
         if (currentBlock) {
           blocks.push(currentBlock);
           currentBlock = "";
         }
-        // Jika baris berikutnya adalah judul pasal pendek (misal: 'Hakikat dan Wujud' atau 'Nama')
         if (
           i + 1 < merged.length &&
-          !/^(\d+\.|\(\d+\)|Pasal|BAB|Ayat)/i.test(merged[i + 1]) &&
+          !/^(\d+\.|\(\d+\)|\d+\)|[a-zA-Z]\.|Pasal|BAB|Ayat)/i.test(merged[i + 1]) &&
           merged[i + 1].length < 60 &&
           !/[.:;]$/.test(merged[i + 1])
         ) {
@@ -164,7 +180,6 @@
         continue;
       }
 
-      // Kalimat lanjutan dari paragraf/ayat yang sama (un-break baris PDF)
       if (currentBlock) {
         currentBlock += " " + line;
       } else {
@@ -176,22 +191,51 @@
       blocks.push(currentBlock);
     }
 
-    // 4. Render ke HTML yang rapi dan terstruktur
-    return blocks
+    // Breadcrumb lokasi dokumen (Dokumen > Bagian > BAB > Halaman) bila metadata tersedia
+    let metaBreadcrumbHtml = "";
+    if (sourceMeta && typeof sourceMeta === "object") {
+      const crumbs = [];
+      if (sourceMeta.document || sourceMeta.source) {
+        crumbs.push(`<span class="excerpt-meta-doc">${escapeHTML(formatDocumentTitle(sourceMeta.document || sourceMeta.source))}</span>`);
+      }
+      if (sourceMeta.section) {
+        crumbs.push(`<span>${escapeHTML(sourceMeta.section)}</span>`);
+      }
+      if (sourceMeta.chapter) {
+        crumbs.push(`<span class="excerpt-meta-chap">BAB ${escapeHTML(sourceMeta.chapter)}</span>`);
+      }
+      if (sourceMeta.page_start) {
+        const pg = sourceMeta.page_end && sourceMeta.page_end !== sourceMeta.page_start
+          ? `Hlm. ${sourceMeta.page_start}–${sourceMeta.page_end}`
+          : `Hlm. ${sourceMeta.page_start}`;
+        crumbs.push(`<span>${escapeHTML(pg)}</span>`);
+      }
+      if (crumbs.length > 0) {
+        metaBreadcrumbHtml = `<div class="citation-excerpt-meta">${crumbs.join('<span class="excerpt-meta-sep">›</span>')}</div>`;
+      }
+    }
+
+    // 4. Render ke HTML dengan hierarki visual Ayat -> Huruf -> Sub-butir yang jelas
+    const bodyHtml = blocks
       .map((block) => {
         if (block.startsWith("<strong>")) {
           return `<div class="citation-excerpt-header">${block}</div>`;
         }
 
         const escaped = escapeHTML(block);
-        const itemMatch = escaped.match(/^(\d+\.|\(\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+\.?)\s+(.*)/s);
+        const itemMatch = escaped.match(/^(\d+\.|\(\d+\)|\d+\)|[a-zA-Z]\.|\([a-zA-Z]\)|Ayat\s+\d+\.?)\s+(.*)/s);
         if (itemMatch) {
-          return `<div class="citation-excerpt-item"><span class="citation-item-num">${itemMatch[1]}</span><span class="citation-item-text">${itemMatch[2]}</span></div>`;
+          const marker = itemMatch[1];
+          const text = itemMatch[2];
+          const levelClass = classifyExcerptMarker(marker);
+          return `<div class="citation-excerpt-item ${levelClass}"><span class="citation-item-num">${marker}</span><span class="citation-item-text">${text}</span></div>`;
         }
 
         return `<p class="citation-excerpt-p">${escaped}</p>`;
       })
       .join("");
+
+    return metaBreadcrumbHtml + bodyHtml;
   }
 
   let excerptCounter = 0;
@@ -249,7 +293,17 @@
     }
   }
 
+  let loadingStageTimer = null;
+
+  const LOADING_STAGES = [
+    "Memahami konteks pertanyaan Anda...",
+    "Menelusuri naskah Tata Gereja & Keputusan Sidang Sinode...",
+    "Merangkai jawaban beserta rujukan pasal..."
+  ];
+
   function showLoadingIndicator(container) {
+    removeLoadingIndicator();
+
     const loadingEl = document.createElement("div");
     loadingEl.id = "active-loading-indicator";
     loadingEl.className = "chat-turn";
@@ -257,8 +311,11 @@
     loadingEl.innerHTML = `
       <div class="loading-turn">
         <div class="loading-header">
-          <div class="loading-spinner-ring"></div>
-          <span>Mencari pasal dan menelaah rujukan dokumen Tata Gereja Toraja...</span>
+          <svg class="loading-orbital-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle class="orbital-outer" cx="12" cy="12" r="9.5" stroke-dasharray="4 3.5"/>
+            <circle class="orbital-core" cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="loading-stage-text" id="loading-stage-text">${LOADING_STAGES[0]}</span>
         </div>
         <div class="skeleton-line w-full"></div>
         <div class="skeleton-line w-80"></div>
@@ -267,11 +324,34 @@
     `;
 
     container.appendChild(loadingEl);
+
+    let stageIdx = 0;
+    const stageTextEl = loadingEl.querySelector("#loading-stage-text");
+    loadingStageTimer = setInterval(() => {
+      if (!stageTextEl || !document.body.contains(loadingEl)) {
+        clearInterval(loadingStageTimer);
+        loadingStageTimer = null;
+        return;
+      }
+      stageIdx = (stageIdx + 1) % LOADING_STAGES.length;
+      stageTextEl.style.opacity = "0";
+      setTimeout(() => {
+        if (stageTextEl) {
+          stageTextEl.textContent = LOADING_STAGES[stageIdx];
+          stageTextEl.style.opacity = "1";
+        }
+      }, 180);
+    }, 1500);
+
     scrollToBottom();
     return loadingEl;
   }
 
   function removeLoadingIndicator() {
+    if (loadingStageTimer) {
+      clearInterval(loadingStageTimer);
+      loadingStageTimer = null;
+    }
     const loadingEl = document.getElementById("active-loading-indicator");
     if (loadingEl) {
       loadingEl.remove();
@@ -327,7 +407,7 @@
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
               </svg>
-              <span>Referensi Resmi Tata Gereja Toraja</span>
+              <span>Dokumen Rujukan Resmi</span>
             </div>
             <span class="source-count-badge">${data.sources.length} Rujukan</span>
           </div>
@@ -335,18 +415,19 @@
       `;
 
       data.sources.forEach((source, index) => {
-        const sectionName = escapeHTML(source.section || "Tata Gereja Toraja");
+        const docTitle = escapeHTML(formatDocumentTitle(source.document || source.source));
+        const sectionName = escapeHTML(source.section || "Dokumen Resmi");
         const chapterName = source.chapter ? `BAB ${escapeHTML(source.chapter)}` : "";
         const articleName = source.article ? `Pasal ${escapeHTML(source.article)}` : "";
         const pageInfo = source.page_start ? `Halaman ${source.page_start}${source.page_end && source.page_end !== source.page_start ? '–' + source.page_end : ''}` : "";
-        const excerpt = formatLegalExcerpt(source.content || "Teks pasal rujukan tercatat dalam dokumen.");
+        const excerpt = formatLegalExcerpt(source.content || "Teks pasal rujukan tercatat dalam dokumen.", source);
         const excerptId = `citation-excerpt-${++excerptCounter}-${index}`;
 
         html += `
           <div class="citation-card">
             <div class="citation-meta-row">
               <span class="citation-badge">${articleName || sectionName}</span>
-              <span class="citation-doc-info">${chapterName ? chapterName + ' • ' : ''}${sectionName}</span>
+              <span class="citation-doc-info">${docTitle} • ${chapterName ? chapterName + ' • ' : ''}${sectionName}</span>
               ${pageInfo ? `<span class="citation-page">(${pageInfo})</span>` : ''}
               <button type="button" class="citation-toggle-btn" data-target="${excerptId}">
                 <span>Kutipan Pasal</span>

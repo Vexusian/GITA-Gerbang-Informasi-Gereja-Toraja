@@ -12,17 +12,38 @@
   position: relative;
 }
 
-/* Sidebar Riwayat Chat */
+/* Sidebar Riwayat Chat (Docked Frosted Gray Glass) */
 .chat-sidebar {
+  position: relative;
   width: 272px;
   flex-shrink: 0;
   height: 100%;
-  background-color: var(--bg-surface);
-  border-right: 1px solid var(--border-subtle);
+  margin: 0;
+  border-radius: 0;
+  background: linear-gradient(165deg, rgba(56, 56, 62, 0.44) 0%, rgba(30, 30, 34, 0.52) 100%);
+  backdrop-filter: blur(28px) saturate(125%);
+  -webkit-backdrop-filter: blur(28px) saturate(125%);
+  border-right: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset -1px 0 0 rgba(255, 255, 255, 0.05), 4px 0 24px rgba(0, 0, 0, 0.24);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   z-index: 45;
   transition: margin-left var(--transition-normal), transform var(--transition-normal);
+}
+
+.chat-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 65%);
+}
+
+.chat-sidebar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .app-shell.sidebar-collapsed .chat-sidebar {
@@ -41,18 +62,155 @@
   height: 100%;
   overflow: hidden;
   position: relative;
-  background-color: var(--bg-app);
+  background-color: transparent;
 }
 
-/* Header */
+/* Background Dominan Dusty Purple di Area Utama + Kilau Abu-Abu Halus di Balik Kaca Sidebar */
+.bg-ambient-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% 18%, rgba(210, 210, 222, 0.12) 0%, transparent 38%),
+    radial-gradient(circle at 16% 74%, rgba(175, 175, 190, 0.10) 0%, transparent 40%),
+    radial-gradient(ellipse 75% 65% at 62% 24%, rgba(131, 96, 148, 0.34) 0%, rgba(131, 96, 148, 0.12) 48%, transparent 76%),
+    radial-gradient(circle at 86% 85%, rgba(114, 78, 132, 0.22) 0%, transparent 56%);
+}
+
+.bg-ambient-motif {
+  position: absolute;
+  top: 48%;
+  left: 60%;
+  transform: translate3d(calc(-50% + var(--motif-x, 0px)), calc(-50% + var(--motif-y, 0px)), 0) scale(var(--motif-scale, 1));
+  width: min(88vw, 760px);
+  height: min(88vw, 760px);
+  opacity: 0.92;
+  will-change: transform;
+}
+
+#motif-ring-dashed {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(var(--ring-rot, 0deg));
+  will-change: transform;
+}
+
+#motif-arches {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate3d(calc(var(--motif-x, 0px) * -0.4), var(--arch-y, 0px), 0);
+  will-change: transform;
+}
+
+.bg-cursor-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(150, 108, 172, 0.20) 0%, rgba(131, 96, 148, 0.08) 42%, transparent 70%);
+  transform: translate3d(calc(var(--glow-x, 50vw) - 280px), calc(var(--glow-y, 40vh) - 280px), 0);
+  transition: opacity 400ms ease;
+  will-change: transform, opacity;
+}
+
+.app-wrapper:hover .bg-cursor-glow {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-cursor-glow,
+  .bg-thinking-ripple {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Animasi Khusus Saat AI Sedang Memproses (.app-shell.ai-thinking)
+   ========================================================================== */
+.bg-thinking-ripple {
+  position: absolute;
+  top: 48%;
+  left: 60%;
+  width: min(82vw, 680px);
+  height: min(82vw, 680px);
+  border-radius: 50%;
+  border: 1px solid rgba(196, 158, 214, 0.22);
+  background: radial-gradient(circle, rgba(145, 105, 166, 0.08) 0%, transparent 65%);
+  transform: translate3d(-50%, -50%, 0) scale(0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+  will-change: transform, opacity;
+}
+
+.app-shell.ai-thinking .bg-thinking-ripple.ripple-1 {
+  animation: sanctuaryRipple 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+.app-shell.ai-thinking .bg-thinking-ripple.ripple-2 {
+  animation: sanctuaryRipple 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) 1.4s infinite;
+}
+
+.app-shell.ai-thinking #motif-rings {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: motifThinkingBreath 2.4s ease-in-out infinite;
+}
+
+.app-shell.ai-thinking #motif-arches path {
+  stroke: rgba(204, 174, 219, 0.32);
+  transition: stroke 350ms ease;
+}
+
+.app-shell.ai-thinking #motif-ring-dashed {
+  stroke: rgba(204, 174, 219, 0.36);
+  transition: stroke 350ms ease;
+}
+
+@keyframes sanctuaryRipple {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.38);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes motifThinkingBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 1;
+  }
+}
+
+/* Header (Floating iOS Frosted Glass) */
 .app-header {
-  flex-shrink: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 40;
   height: var(--header-height);
-  background-color: rgba(15, 14, 19, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(to bottom, rgba(29, 27, 34, 0.72) 0%, rgba(29, 27, 34, 0.42) 100%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -151,15 +309,18 @@
   background-color: var(--blue-bubble);
 }
 
-/* Main Content Area (Container scroll independen agar mengetik tidak men-scroll percakapan) */
+/* Main Content Area (Full-height scroll canvas di balik header & input glass) */
 .app-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
+  height: 100%;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: var(--space-6) var(--space-4) var(--space-8);
+  padding: calc(var(--header-height) + var(--space-5)) var(--space-4) calc(var(--composer-height, 165px) + var(--space-6));
 }
 
 /* Conversation Container */
@@ -172,13 +333,16 @@
   margin: 0 auto;
 }
 
-/* Pinned Bottom Input Dock (Terpisah dari scroll percakapan) */
+/* Floating Bottom Input Dock (Tanpa sekat blok kaku, menyatu halus) */
 .input-dock {
-  flex-shrink: 0;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
-  background: linear-gradient(to bottom, rgba(15, 14, 19, 0.86) 0%, rgba(15, 14, 19, 1) 28%);
-  border-top: 1px solid var(--border-subtle);
-  padding: var(--space-3) var(--space-4) var(--space-5);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(29, 27, 34, 0) 0%, rgba(29, 27, 34, 0.56) 55%, rgba(29, 27, 34, 0.86) 100%);
+  padding: var(--space-4) var(--space-4) var(--space-4);
 }
 
 .input-shell {
@@ -203,8 +367,13 @@
     left: 0;
     top: 0;
     bottom: 0;
-    margin-left: 0 !important;
+    height: 100%;
+    margin: 0 !important;
+    border-radius: 0;
     transform: translateX(-100%);
+    background: rgba(34, 34, 38, 0.90);
+    backdrop-filter: blur(22px) saturate(110%);
+    -webkit-backdrop-filter: blur(22px) saturate(110%);
     box-shadow: var(--shadow-float);
   }
 
@@ -237,10 +406,10 @@
   }
 
   .app-main {
-    padding: var(--space-4) var(--space-3) var(--space-6);
+    padding: calc(56px + var(--space-4)) var(--space-3) calc(var(--composer-height, 155px) + var(--space-5));
   }
 
   .input-dock {
-    padding: var(--space-2) var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-3) var(--space-3);
   }
 }

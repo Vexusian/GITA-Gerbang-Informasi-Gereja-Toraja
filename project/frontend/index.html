@@ -7,13 +7,39 @@
   <title>GITA — Gerbang Informasi Tata Gereja Toraja</title>
   
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=2.2">
-  <link rel="stylesheet" href="css/base.css?v=2.2">
-  <link rel="stylesheet" href="css/layout.css?v=2.2">
-  <link rel="stylesheet" href="css/components.css?v=2.2">
+  <link rel="stylesheet" href="css/variables.css?v=3.2">
+  <link rel="stylesheet" href="css/base.css?v=3.2">
+  <link rel="stylesheet" href="css/layout.css?v=3.2">
+  <link rel="stylesheet" href="css/components.css?v=3.2">
 </head>
 <body>
   <div class="app-shell" id="app-shell">
+    <!-- Elemen Background Dominan Dusty Purple (Mencakup Sidebar & Area Utama) -->
+    <div class="bg-ambient-layer" aria-hidden="true">
+      <div class="bg-thinking-ripple ripple-1"></div>
+      <div class="bg-thinking-ripple ripple-2"></div>
+      <svg class="bg-ambient-motif" id="bg-ambient-motif" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="dustyOrb" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#8A639C" stop-opacity="0.34"/>
+            <stop offset="55%" stop-color="#765187" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#1D1B22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="300" cy="300" r="280" fill="url(#dustyOrb)"/>
+        <g id="motif-rings">
+          <circle cx="300" cy="300" r="225" stroke="rgba(182, 143, 201, 0.16)" stroke-width="1.2"/>
+          <circle id="motif-ring-dashed" cx="300" cy="300" r="168" stroke="rgba(182, 143, 201, 0.15)" stroke-width="1.2" stroke-dasharray="6 8"/>
+          <circle cx="300" cy="300" r="108" stroke="rgba(182, 143, 201, 0.16)" stroke-width="1.2"/>
+          <path d="M300 75V525M75 300H525" stroke="rgba(182, 143, 201, 0.10)" stroke-width="1"/>
+        </g>
+        <g id="motif-arches">
+          <path d="M165 445V255C165 180.442 225.442 120 300 120C374.558 120 435 180.442 435 255V445" stroke="rgba(182, 143, 201, 0.15)" stroke-width="1.4"/>
+          <path d="M210 445V265C210 215.294 250.294 175 300 175C349.706 175 390 215.294 390 265V445" stroke="rgba(182, 143, 201, 0.11)" stroke-width="1"/>
+        </g>
+      </svg>
+    </div>
+
     <!-- Backdrop untuk Sidebar Mobile -->
     <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
@@ -52,7 +78,10 @@
       </div>
     </aside>
 
-    <div class="app-wrapper">
+    <div class="app-wrapper" id="app-wrapper">
+      <!-- Cahaya Dusty Purple Halus Mengikuti Kursor di Room Chat -->
+      <div class="bg-cursor-glow" id="bg-cursor-glow" aria-hidden="true"></div>
+
       <!-- Header Aplikasi -->
       <header class="app-header">
         <div class="brand-section">
@@ -162,10 +191,10 @@
   </div>
 
   <!-- JavaScript Application Layer (Universal Vanilla JS) -->
-  <script src="js/config.js?v=2.1"></script>
-  <script src="js/storage.js?v=2.1"></script>
-  <script src="js/api.js?v=2.1"></script>
-  <script src="js/ui.js?v=2.1"></script>
-  <script src="js/app.js?v=2.1"></script>
+  <script src="js/config.js?v=3.2"></script>
+  <script src="js/storage.js?v=3.2"></script>
+  <script src="js/api.js?v=3.2"></script>
+  <script src="js/ui.js?v=3.2"></script>
+  <script src="js/app.js?v=3.2"></script>
 </body>
 </html>
