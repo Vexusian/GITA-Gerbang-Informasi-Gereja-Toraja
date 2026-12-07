@@ -12,7 +12,7 @@
   position: relative;
 }
 
-/* Sidebar Riwayat Chat (Docked Frosted Gray Glass) */
+/* Sidebar Riwayat Chat (Docked Light Gray Frosted Glass) */
 .chat-sidebar {
   position: relative;
   width: 272px;
@@ -20,11 +20,11 @@
   height: 100%;
   margin: 0;
   border-radius: 0;
-  background: linear-gradient(165deg, rgba(56, 56, 62, 0.44) 0%, rgba(30, 30, 34, 0.52) 100%);
-  backdrop-filter: blur(28px) saturate(125%);
-  -webkit-backdrop-filter: blur(28px) saturate(125%);
-  border-right: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset -1px 0 0 rgba(255, 255, 255, 0.05), 4px 0 24px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(165deg, rgba(245, 245, 248, 0.72) 0%, rgba(235, 235, 240, 0.78) 100%);
+  backdrop-filter: blur(28px) saturate(120%);
+  -webkit-backdrop-filter: blur(28px) saturate(120%);
+  border-right: 1px solid rgba(17, 17, 19, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 4px 0 20px rgba(17, 17, 19, 0.04);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -38,7 +38,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 65%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 40%, transparent 70%);
 }
 
 .chat-sidebar > * {
@@ -65,7 +65,7 @@
   background-color: transparent;
 }
 
-/* Background Dominan Dusty Purple di Area Utama + Kilau Abu-Abu Halus di Balik Kaca Sidebar */
+/* Background Dominan Putih dengan Kedalaman Monokrom Halus */
 .bg-ambient-layer {
   position: absolute;
   inset: 0;
@@ -73,10 +73,10 @@
   z-index: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 8% 18%, rgba(210, 210, 222, 0.12) 0%, transparent 38%),
-    radial-gradient(circle at 16% 74%, rgba(175, 175, 190, 0.10) 0%, transparent 40%),
-    radial-gradient(ellipse 75% 65% at 62% 24%, rgba(131, 96, 148, 0.34) 0%, rgba(131, 96, 148, 0.12) 48%, transparent 76%),
-    radial-gradient(circle at 86% 85%, rgba(114, 78, 132, 0.22) 0%, transparent 56%);
+    radial-gradient(circle at 8% 18%, rgba(212, 212, 222, 0.45) 0%, transparent 40%),
+    radial-gradient(circle at 16% 74%, rgba(206, 206, 216, 0.35) 0%, transparent 42%),
+    radial-gradient(ellipse 75% 65% at 62% 24%, rgba(226, 226, 232, 0.55) 0%, rgba(238, 238, 242, 0.25) 48%, transparent 76%),
+    radial-gradient(circle at 86% 85%, rgba(222, 222, 228, 0.40) 0%, transparent 56%);
 }
 
 .bg-ambient-motif {
@@ -114,7 +114,7 @@
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  background: radial-gradient(circle, rgba(150, 108, 172, 0.20) 0%, rgba(131, 96, 148, 0.08) 42%, transparent 70%);
+  background: radial-gradient(circle, rgba(24, 24, 27, 0.055) 0%, rgba(24, 24, 27, 0.02) 42%, transparent 70%);
   transform: translate3d(calc(var(--glow-x, 50vw) - 280px), calc(var(--glow-y, 40vh) - 280px), 0);
   transition: opacity 400ms ease;
   will-change: transform, opacity;
@@ -141,8 +141,8 @@
   width: min(82vw, 680px);
   height: min(82vw, 680px);
   border-radius: 50%;
-  border: 1px solid rgba(196, 158, 214, 0.22);
-  background: radial-gradient(circle, rgba(145, 105, 166, 0.08) 0%, transparent 65%);
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  background: radial-gradient(circle, rgba(24, 24, 27, 0.04) 0%, transparent 65%);
   transform: translate3d(-50%, -50%, 0) scale(0.45);
   opacity: 0;
   pointer-events: none;
@@ -165,12 +165,12 @@
 }
 
 .app-shell.ai-thinking #motif-arches path {
-  stroke: rgba(204, 174, 219, 0.32);
+  stroke: rgba(24, 24, 27, 0.20);
   transition: stroke 350ms ease;
 }
 
 .app-shell.ai-thinking #motif-ring-dashed {
-  stroke: rgba(204, 174, 219, 0.36);
+  stroke: rgba(24, 24, 27, 0.24);
   transition: stroke 350ms ease;
 }
 
@@ -207,10 +207,10 @@
   right: 0;
   z-index: 40;
   height: var(--header-height);
-  background: linear-gradient(to bottom, rgba(29, 27, 34, 0.72) 0%, rgba(29, 27, 34, 0.42) 100%);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.58) 100%);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border-bottom: 1px solid rgba(17, 17, 19, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -341,7 +341,7 @@
   right: 0;
   z-index: 30;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(29, 27, 34, 0) 0%, rgba(29, 27, 34, 0.56) 55%, rgba(29, 27, 34, 0.86) 100%);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.72) 55%, rgba(255, 255, 255, 0.94) 100%);
   padding: var(--space-4) var(--space-4) var(--space-4);
 }
 
@@ -371,9 +371,9 @@
     margin: 0 !important;
     border-radius: 0;
     transform: translateX(-100%);
-    background: rgba(34, 34, 38, 0.90);
-    backdrop-filter: blur(22px) saturate(110%);
-    -webkit-backdrop-filter: blur(22px) saturate(110%);
+    background: rgba(245, 245, 248, 0.92);
+    backdrop-filter: blur(22px) saturate(120%);
+    -webkit-backdrop-filter: blur(22px) saturate(120%);
     box-shadow: var(--shadow-float);
   }
 
@@ -385,7 +385,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background-color: rgba(5, 4, 8, 0.65);
+    background-color: rgba(17, 17, 19, 0.35);
     z-index: 44;
     backdrop-filter: blur(2px);
   }

@@ -1,46 +1,46 @@
 /**
  * GITA - Gerbang Informasi Tata Gereja
  * Design System Tokens & CSS Variables
- * Direction: Anti-Slop Calm Editorial Dark (Soft Dark Charcoal Gray + Muted Dusty Mauve Purple)
+ * Direction: Anti-Slop Ecclesiastical Monochrome (Dominant Crisp White + Charcoal Black Ink)
  */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Surface & Background Palette (Harmonized Matte Charcoal Gray with Subtle Plum Undertone) */
-  --bg-app: #1D1B22;          /* Abu-abu gelap utama yang selaras dengan ungu dusty */
-  --bg-surface: #25222C;      /* Abu-abu kartu, sidebar, dan kolom input */
-  --bg-elevated: #2D2936;     /* Lapisan kartu rujukan pasal */
-  --bg-subtle: #353040;       /* Latar kode inline, kutipan, badge netral */
-  --bg-hover: #393445;        /* State hover netral */
-  --bg-active: #433D52;       /* State aktif netral */
+  /* Surface & Background Palette (Dominant White & Clean Paper Layers) */
+  --bg-app: #FFFFFF;          /* Putih dominan bersih */
+  --bg-surface: #FFFFFF;      /* Kartu jawaban & permukaan utama */
+  --bg-elevated: #FAFAFB;     /* Lapisan kartu rujukan pasal */
+  --bg-subtle: #F2F2F5;       /* Latar kode inline, kutipan, badge netral */
+  --bg-hover: #EAEAEF;        /* State hover netral */
+  --bg-active: #E1E1E8;       /* State aktif netral */
 
   /* Hairline Borders & Dividers */
-  --border-subtle: #353040;   /* Garis pemisah tipis dan matte */
-  --border-default: #453F52;  /* Border kartu dan input */
-  --border-focus: #9A74AD;    /* Border fokus ungu dusty kalem */
+  --border-subtle: #E8E8ED;   /* Garis pemisah tipis dan rapi */
+  --border-default: #D6D6DF;  /* Border kartu dan input */
+  --border-focus: #18181B;    /* Border fokus hitam arang */
 
-  /* Text & Typographic Hierarchy (Soft Alabaster & Warm Gray, no harsh glare) */
-  --text-primary: #EAE7F0;    /* Putih keabuan lembut untuk judul */
-  --text-secondary: #C6C1CF;  /* Abu-abu terang lembut untuk kenyamanan baca panjang */
-  --text-muted: #928C9E;      /* Abu-abu redup untuk metadata & timestamp */
-  --text-placeholder: #757080;/* Placeholder halus */
-  --text-inverse: #F7F5FA;    /* Teks di atas tombol dusty purple */
+  /* Text & Typographic Hierarchy (Crisp Black & Charcoal Ink) */
+  --text-primary: #111113;    /* Hitam tegas untuk judul & penekanan */
+  --text-secondary: #36363D;  /* Abu arang gelap untuk kenyamanan baca panjang */
+  --text-muted: #6C6C75;      /* Abu-abu netral untuk metadata & timestamp */
+  --text-placeholder: #9696A0;/* Placeholder halus */
+  --text-inverse: #FFFFFF;    /* Teks putih bersih di atas tombol hitam */
 
-  /* Primary Accent: Soft Richer Dusty Purple (Ungu Dusty Kalem & Gerejawi) */
-  --purple-primary: #836094;  /* Ungu dusty matte yang lebih terasa namun tetap kalem */
-  --purple-hover: #946FA7;    /* Hover ungu dusty lembut */
-  --purple-active: #704F80;   /* Tekan aktif ungu dusty */
-  --purple-ink: #CCAEDB;      /* Tinta ungu dusty lembut (tanpa kesan neon) */
-  --purple-subtle: rgba(145, 105, 166, 0.16); /* Tint transparan lembut */
-  --purple-border: rgba(176, 138, 196, 0.34); /* Border ungu dusty tipis */
+  /* Primary Monochrome Accent: Black & Charcoal (Identitas Putih-Hitam Gereja Toraja) */
+  --purple-primary: #18181B;  /* Hitam arang solid untuk tombol utama & badge GT */
+  --purple-hover: #2E2E34;    /* Hover hitam lembut */
+  --purple-active: #09090B;   /* Tekan aktif hitam pekat */
+  --purple-ink: #18181B;      /* Tinta hitam arang untuk penanda pasal/ayat */
+  --purple-subtle: rgba(24, 24, 27, 0.06); /* Tint abu halus */
+  --purple-border: rgba(24, 24, 27, 0.16); /* Border hitam tipis */
 
-  /* User Chat Bubble: Soft Dusty Mauve-Gray */
-  --blue-bubble: #32283C;
-  --blue-bubble-border: #4D3D5E;
-  --blue-bubble-text: #EEEAF4;
-  --blue-subtle: rgba(145, 105, 166, 0.16);
-  --blue-border: rgba(176, 138, 196, 0.34);
+  /* User Chat Bubble: Soft Pearl Gray */
+  --blue-bubble: #F1F1F4;
+  --blue-bubble-border: #E0E0E7;
+  --blue-bubble-text: #111113;
+  --blue-subtle: rgba(24, 24, 27, 0.06);
+  --blue-border: rgba(24, 24, 27, 0.16);
 
   /* Semantic Aliases */
   --navy-primary: var(--purple-ink);
@@ -61,22 +61,22 @@
   --accent-subtle: var(--purple-subtle);
   --accent-border: var(--purple-border);
 
-  /* Status Tokens (Desaturated & Calm, zero neon colors) */
-  --status-success-bg: rgba(98, 138, 115, 0.16);
-  --status-success-border: rgba(126, 168, 142, 0.28);
-  --status-success-text: #A5C8B3;
+  /* Status Tokens (Calm Editorial Contrast on White) */
+  --status-success-bg: #F1F7F3;
+  --status-success-border: #C9E2D3;
+  --status-success-text: #1D5C3A;
 
-  --status-warning-bg: rgba(162, 132, 86, 0.16);
-  --status-warning-border: rgba(186, 154, 104, 0.28);
-  --status-warning-text: #D2BA91;
+  --status-warning-bg: #FCF8EE;
+  --status-warning-border: #EAD9B4;
+  --status-warning-text: #7A5212;
 
-  --status-error-bg: rgba(160, 92, 98, 0.17);
-  --status-error-border: rgba(184, 112, 118, 0.30);
-  --status-error-text: #D69FA4;
+  --status-error-bg: #FDF2F3;
+  --status-error-border: #F1CED3;
+  --status-error-text: #8C232C;
 
-  --status-info-bg: var(--purple-subtle);
-  --status-info-border: var(--purple-border);
-  --status-info-text: #D1B5E0;
+  --status-info-bg: #F3F3F6;
+  --status-info-border: #DFDFE6;
+  --status-info-text: #36363D;
 
   /* Typography Scales */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -113,11 +113,11 @@
   --radius-lg: 12px;
   --radius-full: 9999px;
 
-  /* Elevation (Quiet matte depth, no glow) */
+  /* Elevation (Delicate physical depth on white) */
   --shadow-none: none;
-  --shadow-sm: 0 1px 2px 0 rgba(10, 10, 14, 0.22);
-  --shadow-md: 0 4px 10px -2px rgba(10, 10, 14, 0.28);
-  --shadow-float: 0 10px 24px -6px rgba(10, 10, 14, 0.36);
+  --shadow-sm: 0 1px 2px 0 rgba(17, 17, 19, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(17, 17, 19, 0.07);
+  --shadow-float: 0 12px 30px -6px rgba(17, 17, 19, 0.10);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
